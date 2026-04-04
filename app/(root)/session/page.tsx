@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import InterviewHeader from "@/components/session/InterviewHeader";
 import SpeakerPanel from "@/components/session/SpeakerPanel";
 import ControlButtons from "@/components/session/ControlButtons";
+import { generateNextQuestion } from "@/lib/llm";
 
 const MOCK_DATA = {
   interviewTitle: "Test Interview (Dev Mode)",
@@ -120,31 +121,45 @@ export default function SessionPage() {
 
   // --- HANDLE USER ANSWER ---
   const handleUserAnswer = useCallback(
-    (answer: string) => {
+    async (answer: string) => {
       if (!currentQuestion) return;
+
+      // 1️⃣ Save transcript + QA
       setTranscript((prev) => [...prev, { speaker: "User", text: answer }]);
       setQaData((prev) => [...prev, { question: currentQuestion, answer }]);
 
-      if (remainingQuestions.length > 0) {
-        const nextQ = remainingQuestions[0];
-        setCurrentQuestion(nextQ);
-        setRemainingQuestions((prev) => prev.slice(1));
-        setTranscript((prev) => [...prev, { speaker: "AI", text: nextQ }]);
-        speak(nextQ);
-      } else {
-        // ✅ Save final data before redirect
-        try {
-          localStorage.setItem(
-            "qaData",
-            JSON.stringify([...qaData, { question: currentQuestion, answer }])
-          );
-        } catch (err) {
-          console.error("Failed to save qaData:", err);
-        }
-        router.push("/feedback");
+      // 2️⃣ Decide interview phase (simple example)
+      const phase =
+        qaData.length < 2
+          ? "intro"
+          : qaData.length < 5
+            ? "technical"
+            : "behavioral";
+
+      // 3️⃣ Call LLM (SAFE POINT — mic & speaker are idle)
+      let nextQuestion: string;
+
+      try {
+        nextQuestion = await generateNextQuestion({
+          resumeSummary: resumeData?.role || "Software Developer",
+          phase,
+          lastQuestion: currentQuestion,
+          lastAnswer: answer,
+          qaData,
+          questionOutline,
+        });
+      } catch (err) {
+        console.error("LLM failed, fallback used", err);
+        nextQuestion = "Can you elaborate more on that?";
       }
+
+      // 4️⃣ Ask next question
+      setCurrentQuestion(nextQuestion);
+      setTranscript((prev) => [...prev, { speaker: "AI", text: nextQuestion }]);
+
+      speak(nextQuestion);
     },
-    [currentQuestion, remainingQuestions, speak, router, qaData]
+    [currentQuestion, qaData, resumeData, speak]
   );
 
   // --- LISTENING ---
@@ -231,15 +246,63 @@ export default function SessionPage() {
   ]);
 
   return (
-    <div className="bg-[#121212] text-white min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
+    <div className="text-white min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
       <div className="w-full max-w-4xl">
         {!isStarted ? (
-          <button
-            onClick={() => setIsStarted(true)}
-            className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded mb-4"
-          >
-            Start Interview
-          </button>
+          <div className="flex flex-col items-center justify-center min-h-[70vh] text-center gap-8">
+            {/* Icon / Avatar */}
+            <div className="relative">
+              <div className="w-28 h-28 rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 flex items-center justify-center shadow-2xl shadow-violet-500/30">
+                <svg xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" y1="19" x2="12" y2="22"/>
+                  <line x1="8" y1="22" x2="16" y2="22"/>
+                </svg>
+              </div>
+              {/* Pulsing ring */}
+              <div className="absolute inset-0 rounded-full bg-violet-500/20 animate-ping" style={{ animationDuration: "2s" }}></div>
+            </div>
+
+            {/* Title */}
+            <div className="space-y-2">
+              <h1 className="text-4xl font-bold text-white">{interviewTitle || "AI Mock Interview"}</h1>
+              {interviewCategory && (
+                <span className="inline-block bg-violet-500/20 text-violet-300 border border-violet-500/30 text-sm px-4 py-1 rounded-full">
+                  {interviewCategory}
+                </span>
+              )}
+            </div>
+
+            {/* Instructions */}
+            <div className="bg-[#1a1d35] border border-white/10 rounded-2xl p-6 max-w-md w-full text-left space-y-3">
+              <p className="text-gray-400 text-sm font-semibold uppercase tracking-wider mb-4">Before you begin</p>
+              {[
+                "Make sure your microphone is enabled",
+                "Speak clearly and at a natural pace",
+                "The AI will listen and ask follow-up questions",
+                "Click 'Leave' anytime to end and get feedback",
+              ].map((tip, i) => (
+                <div key={i} className="flex items-start gap-3 text-gray-300 text-sm">
+                  <span className="mt-0.5 flex-shrink-0 w-5 h-5 rounded-full bg-violet-500/30 text-violet-300 flex items-center justify-center text-xs font-bold">{i + 1}</span>
+                  {tip}
+                </div>
+              ))}
+            </div>
+
+            {/* Start Button */}
+            <button
+              onClick={() => setIsStarted(true)}
+              className="relative group px-10 py-4 rounded-2xl text-white font-semibold text-lg bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 shadow-lg shadow-violet-500/30 hover:shadow-violet-500/50 transition-all duration-300 hover:scale-105"
+            >
+              <span className="flex items-center gap-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
+                Start Interview
+              </span>
+            </button>
+          </div>
         ) : (
           <>
             <InterviewHeader />
@@ -275,8 +338,18 @@ export default function SessionPage() {
                 speak(transcript[transcript.length - 1]?.text || "")
               }
               handleLeave={() => {
+                // Stop all audio and mic immediately
+                if (typeof window !== "undefined") {
+                  window.speechSynthesis.cancel();
+                }
+                stopListening();
+                if (silenceTimeoutRef.current) clearTimeout(silenceTimeoutRef.current);
+
+                console.log("📝 Chat saved! Sending to feedback:", qaData);
                 try {
                   localStorage.setItem("qaData", JSON.stringify(qaData));
+                  localStorage.setItem("interviewTitle", interviewTitle || "Software Engineer");
+                  localStorage.setItem("interviewCategory", interviewCategory || "Technical");
                 } catch {}
                 router.push("/feedback");
               }}

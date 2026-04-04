@@ -121,6 +121,7 @@ export async function getCurrentUser(): Promise<User | null> {
     return {
       ...userRecord.data(),
       id: userRecord.id,
+      uid: userRecord.id,
     } as unknown as User;
   } catch (e) {
     console.log(e);
@@ -133,4 +134,9 @@ export async function getCurrentUser(): Promise<User | null> {
 export async function isAuthenticated() {
   const user = await getCurrentUser();
   return !!user;
+}
+
+export async function signOut() {
+  const cookieStore = await cookies();
+  cookieStore.delete("session");
 }

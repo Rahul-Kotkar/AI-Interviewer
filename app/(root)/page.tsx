@@ -3,10 +3,13 @@ import Link from "next/link";
 import Image from "next/image";
 
 import React from "react";
-import { dummyInterviews } from "@/constants";
 import InterviewCard from "@/components/InterviewCard";
+import { getUserInterviews, getPublicInterviews } from "@/lib/actions/interview.action";
 
-const Page = () => {
+const Page = async () => {
+  const userInterviews = await getUserInterviews();
+  const publicInterviews = await getPublicInterviews();
+
   return (
     <>
       <section className="card-cta">
@@ -35,21 +38,27 @@ const Page = () => {
         <h2>Your Interviews</h2>
 
         <div className="interviews-section">
-          {dummyInterviews.map((interview) => (
-            <InterviewCard interviewId={""} {...interview} key={interview.id}></InterviewCard>
-          ))}
+          {userInterviews.length > 0 ? (
+            userInterviews.map((interview: any) => (
+              <InterviewCard interviewId={interview.id} {...interview} key={interview.id}></InterviewCard>
+            ))
+          ) : (
+            <p className="text-gray-400">You haven't taken any interviews yet. Click "Start an Interview" to begin!</p>
+          )}
         </div>
       </section>
 
-      <section className="flex flex-col gap-6 mt-8">
+      <section className="flex flex-col gap-6 mt-8 mb-10">
         <h2>Take an Interview</h2>
 
         <div className="interviews-section">
-          {dummyInterviews.map((interview) => (
-            <InterviewCard interviewId={""} {...interview} key={interview.id}></InterviewCard>
-          ))}
-
-          {/* <p>You havn&apos;t taken any interviews yet</p> */}
+          {publicInterviews.length > 0 ? (
+            publicInterviews.map((interview: any) => (
+              <InterviewCard interviewId={interview.id} {...interview} key={interview.id}></InterviewCard>
+            ))
+          ) : (
+            <p className="text-gray-400">No public template interviews available right now.</p>
+          )}
         </div>
       </section>
     </>
