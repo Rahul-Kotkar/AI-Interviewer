@@ -50,7 +50,7 @@ export default function SpeakerPanel({
         // User Panel
         <>
           <img
-            src="https://i.imgur.com/8Km9tLL.png"
+            src="/image.png"
             alt="User Avatar"
             className="w-32 h-32 rounded-full mb-4 object-cover"
           />
