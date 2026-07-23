@@ -20,7 +20,7 @@
 
 > 🎬 **Click the thumbnail below to watch the full walkthrough on YouTube**
 
-[![Watch Demo on YouTube](https://img.youtube.com/vi/tbLZhozyhLs/maxresdefault.jpg)](https://youtu.be/tbLZhozyhLs)
+[![Watch Demo on YouTube](https://img.youtube.com/vi/tbLZhozyhLs/hqdefault.jpg)](https://youtu.be/tbLZhozyhLs)
 
 ---
 
