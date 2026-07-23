@@ -18,11 +18,9 @@
 
 ## 📽️ Demo Video
 
-> 🎬 **Click the thumbnail below to watch the full demo**
+> 🎬 **Click the thumbnail below to watch the full walkthrough on YouTube**
 
-[![Watch Demo Video](./public/robot.png)](./demo/demo-video.mp4)
-
-> 📌 *If the video doesn't play inline, open [`demo/demo-video.mp4`](./demo/demo-video.mp4) directly.*
+[![Watch Demo on YouTube](https://img.youtube.com/vi/tbLZhozyhLs/maxresdefault.jpg)](https://youtu.be/tbLZhozyhLs)
 
 ---
 
